@@ -25,9 +25,17 @@ class Server:
         port: int = DEFAULT_PORT,
         directory: str = DEFAULT_DIR,
     ) -> None:
+        # creamos el socket
+        self.s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+
+        # conectamos el puerto
+        self.s.bind((addr, port))
+        self.dir = directory
+
+        # empezamos a escuchar conecciones y con un maximo de 5 conexiones entrantes pendientes (que aún no han sido aceptadas por accept())
+        self.s.listen(5)
+        
         print(f"Serving {directory} on {addr}:{port}.")
-        # FALTA: Crear socket del servidor, configurarlo, asignarlo
-        # a una dirección y puerto, etc.
 
     def serve(self) -> None:
         """
@@ -35,9 +43,10 @@ class Server:
         y se espera a que concluya antes de seguir.
         """
         while True:
-            pass
-            # FALTA: Aceptar una conexión al server, crear una
-            # Connection para la conexión y atenderla hasta que termine.
+            c, a = self.s.accept()
+            # creamos coneccion y manejamos comandos
+            conn = connection.Connection(c, self.dir)
+            conn.handle()
 
 
 def main() -> None:
