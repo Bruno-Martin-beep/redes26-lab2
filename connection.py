@@ -122,16 +122,29 @@ class Connection:
                file.seek(offset) # mover el puntero del archivo hasta la posicion inicial pedida
                data = file.read(size) # leer solo la cantidad de bytes solicitada
 
-            # el protocolo exige codificar los bytes a base64 para enviarlos como texto
-            encoded_data = b64encode(data)
+           
             # enviar linea de estado "0 ok" indicando exito
             self.send_response(CODE_OK)
+            
+            if is_raw:
 
-            # convertir los bytes de base64 a string para poder sumarle el \r\n (eol)
-            # y codificar todo junto a ascii para que el socket pueda mandarlo
-            payload = encoded_data.decode('ascii') + EOL 
-            # sendall (en lugar de send) asegura que si el bloque Base64 es muy grande, se envíe completo antes de seguir
-            self.sock.sendall(payload.encode('ascii'))  
+                header =f"{CONTENT_LENGTH_PREFIX} {size}"
+
+                header += EOL
+
+                self.sock.send(header.encode('ascii'))
+
+                self.sock.sendall(header.encode('ascii')) 
+
+
+            else: 
+                # el protocolo exige codificar los bytes a base64 para enviarlos como texto
+                encoded_data = b64encode(data)
+                # convertir los bytes de base64 a string para poder sumarle el \r\n (eol)
+                # y codificar todo junto a ascii para que el socket pueda mandarlo
+                payload = encoded_data.decode('ascii') + EOL 
+                # sendall (en lugar de send) asegura que si el bloque Base64 es muy grande, se envíe completo antes de seguir
+                self.sock.sendall(payload.encode('ascii'))  
 
         except Exception:
             self.send_error(INTERNAL_ERROR)
