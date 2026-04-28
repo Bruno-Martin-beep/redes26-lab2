@@ -74,11 +74,23 @@ class Connection:
         self.send_response(status)
         
     def handle_get_slice(self, args: list[str]) -> None:
-        # validar que lleguen exactamente 3 argumentos
-        if len(args) != 3:
+        # validar que lleguen exactamente 3 o 4 argumentos
+        if len(args) != 3 and len(args) != 4 :
             self.send_error(INVALID_ARGUMENTS)
             return
         
+        # validacion del 4to argumento 
+        is_raw = False
+        if len(args) == 4:
+            # se extrae el cuarto argumento en minuscula para compararlo con "raw"
+            if args[3].lower() == "raw":
+                is_raw = True
+            else:
+                # si el cuarto argumento no es "raw"
+                self.send_error(INVALID_ARGUMENTS)
+                return
+
+
         filename = args[0] 
         try:
             # convertir argumentos a enteros ya que del socket vienen como strings
@@ -118,7 +130,8 @@ class Connection:
             # convertir los bytes de base64 a string para poder sumarle el \r\n (eol)
             # y codificar todo junto a ascii para que el socket pueda mandarlo
             payload = encoded_data.decode('ascii') + EOL 
-            self.sock.sendall(payload.encode('ascii'))  # sendall (en lugar de send) asegura que si el bloque Base64 es muy grande, se envíe completo antes de seguir
+            # sendall (en lugar de send) asegura que si el bloque Base64 es muy grande, se envíe completo antes de seguir
+            self.sock.sendall(payload.encode('ascii'))  
 
         except Exception:
             self.send_error(INTERNAL_ERROR)
