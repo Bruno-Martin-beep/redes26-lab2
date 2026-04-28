@@ -122,22 +122,22 @@ class Connection:
                file.seek(offset) # mover el puntero del archivo hasta la posicion inicial pedida
                data = file.read(size) # leer solo la cantidad de bytes solicitada
 
-           
             # enviar linea de estado "0 ok" indicando exito
             self.send_response(CODE_OK)
             
             if is_raw:
+                # -MODO RAW-
 
-                header =f"{CONTENT_LENGTH_PREFIX} {size}"
-
+                # cabecera content-length con el tamaño del bloque de datos + \r\n 
+                header =f"{CONTENT_LENGTH_PREFIX} {size}{EOL}"
+                # linea vacia separcadora entre cabecera y cuerpo
                 header += EOL
-
-                self.sock.send(header.encode('ascii'))
-
-                self.sock.sendall(header.encode('ascii')) 
-
-
+                # envio de cabecera + datos o N biyes del trozo de archivo.
+                self.sock.sendall(data)  # sendall asegura que se envíe todo el bloque de datos antes de seguir')) 
+                
             else: 
+                # -MODO BASE 64-
+
                 # el protocolo exige codificar los bytes a base64 para enviarlos como texto
                 encoded_data = b64encode(data)
                 # convertir los bytes de base64 a string para poder sumarle el \r\n (eol)
