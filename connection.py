@@ -168,15 +168,15 @@ class Connection:
 
         if cmd == "quit":
             return self.handle_quit()
-        # elif cmd == "help":
-        #     self.handle_help()
-        #     return True
-        # elif cmd == "get_file_listing":
-        #     self.handle_get_file_listing()
-        #     return True
-        # elif cmd == "get_metadata":
-        #     self.handle_get_metadata(args)
-        #     return True
+        elif cmd == "help":
+            self.handle_help()
+            return True
+        elif cmd == "get_file_listing":
+            self.handle_get_file_listing()
+            return True
+        elif cmd == "get_metadata":
+            self.handle_get_metadata(args)
+            return True
         elif cmd == "get_slice":
              self.handle_get_slice(args)
              return True
