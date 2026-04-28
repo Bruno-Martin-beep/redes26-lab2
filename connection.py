@@ -4,6 +4,7 @@
 # $Id: connection.py 455 2011-05-01 00:32:09Z carlos $
 
 import socket
+import os
 from base64 import b64encode
 
 from constants import (
@@ -127,4 +128,81 @@ class Connection:
         Maneja el comando quit. Devuelve False para cerrar la conexión.
         """
         self.send_response(CODE_OK, "OK")
+        
+        print("Closing connection...")
+
         return False
+    
+    def handle_help(self) -> None:
+        """
+        Maneja el comando help.
+        """
+        self.send_response(CODE_OK, "OK")
+
+        # enviamos los comandos
+        for cmd in COMMANDS:
+            self.sock.send(f"{cmd}{EOL}".encode('ascii'))
+
+        self.sock.send(EOL.encode('ascii'))
+
+        print("Request: help")
+
+    def handle_get_file_listing(self) -> None:
+        """
+        Maneja el comando get_file_listing.
+        """
+
+        try:
+            files = []
+            # buscamos los archivos
+            for f in os.listdir(self.dir):
+                if os.path.isfile(os.path.join(self.dir, f)):
+                    files.append(f)
+
+            self.send_response(CODE_OK, "OK")
+
+            # enviamos los nombres de los archivos
+            for f in files:
+                self.sock.send(f"{f}{EOL}".encode('ascii'))
+
+            self.sock.send(EOL.encode('ascii'))
+
+            print("Request: get_file_listing")
+
+        # En caso de error
+        except OSError:
+            self.send_error(INTERNAL_ERROR)
+        
+
+    def handle_get_metadata(self, args: list[str]) -> None:
+        """
+        Maneja el comando get_metadata.
+        """
+
+        # 201 La cantidad de argumentos no corresponde.
+        if len(args) != 1:
+            self.send_error(INVALID_ARGUMENTS)
+            return
+        
+        filename = args[0]
+        # unir el directorio base con el nombre del archivo para tener la ruta real
+        filepath = os.path.join(self.dir, filename)
+
+        # 202 El pedido se refiere a un archivo inexistente.
+        if not os.path.isfile(filepath):
+            self.send_error(FILE_NOT_FOUND)
+            return
+        
+        try:
+            # obtenemos el tamaño
+            size = os.path.getsize(filepath)
+
+            self.send_response(CODE_OK, "OK")
+
+            self.sock.send(f"{size}{EOL}".encode('ascii'))
+
+            print(f"Request: get_metadata {filename}")
+
+        # En caso de error 
+        except OSError:
+            self.send_error(INTERNAL_ERROR)
