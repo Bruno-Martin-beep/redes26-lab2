@@ -31,11 +31,100 @@ class Connection:
     """
 
     def __init__(self, sock: socket.socket, directory: str) -> None:
-        # FALTA: Inicializar atributos de Connection
-        pass
+        self.sock = sock
+        self.dir = directory
+        # bites que van a tener los comandos recibidos
+        self.buffer = b""
 
-    def handle(self) -> None:
+    def handle(self) -> None: 
         """
         Atiende eventos de la conexión hasta que termina.
         """
-        pass
+        try:
+            # se leen y procesan commandos 
+            while True:
+                command = self.read_line()
+                if not command:
+                    break
+                if not self.process_command(command):
+                    break
+        except Exception as e:
+            self.send_error(INTERNAL_ERROR)
+        finally:
+            self.sock.close()
+
+    def read_line(self) -> str:
+        """
+        Lee una línea completa del socket.
+        """
+        # Mientras no encuentre un final de linea EOL sigue leyendo.
+        while EOL.encode('ascii') not in self.buffer:
+            data = self.sock.recv(4096)
+            if not data:
+                return ""
+            self.buffer += data
+        # extrae la primera linea.
+        line_b, _, self.buffer = self.buffer.partition(EOL.encode('ascii'))
+        # lo convierte a string.
+        return line_b.decode("ascii").strip()
+    
+    def send_response(self, status: int, message: str = "") -> None:
+        """
+        Envía una línea de respuesta.
+        """
+        # mensaje de comando correcto
+        if message:
+            response = f"{status} {message}{EOL}"
+        # mensaje de error
+        else:
+            response = f"{status} {error_messages.get(status, 'UNKNOWN')}{EOL}"
+        # envio de mensaje
+        self.sock.send(response.encode('ascii'))
+    
+    def send_error(self, status: int) -> None:
+        """
+        Envía un error.
+        """
+        # funcion auxiliar para enfatizar que se envia un error
+        self.send_response(status)
+
+    def process_command(self, command: str) -> bool:
+        """
+        Procesa un comando. Devuelve False si debe cerrarse la conexión.
+        """
+        parts = command.split()
+        
+        # comando no valido 
+        if not parts:
+            self.send_error(BAD_REQUEST)
+            return True
+        
+        # comando y argumentos
+        cmd = parts[0]
+        args = parts[1:]
+
+        if cmd == "quit":
+            return self.handle_quit()
+        # elif cmd == "help":
+        #     self.handle_help()
+        #     return True
+        # elif cmd == "get_file_listing":
+        #     self.handle_get_file_listing()
+        #     return True
+        # elif cmd == "get_metadata":
+        #     self.handle_get_metadata(args)
+        #     return True
+        # elif cmd == "get_slice":
+        #     self.handle_get_slice(args)
+        #     return True
+        else:
+            self.send_error(INVALID_COMMAND)
+            return True
+        
+    
+    def handle_quit(self) -> bool:
+        """
+        Maneja el comando quit. Devuelve False para cerrar la conexión.
+        """
+        self.send_response(CODE_OK, "OK")
+        return False
