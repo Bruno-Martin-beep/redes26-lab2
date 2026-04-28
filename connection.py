@@ -6,28 +6,13 @@
 import socket
 import os
 from base64 import b64encode
-
-from constants import (
-    BAD_EOL,
-    BAD_OFFSET,
-    BAD_REQUEST,
-    CODE_OK,
-    COMMANDS,
-    CONTENT_LENGTH_PREFIX,
-    EOL,
-    FILE_NOT_FOUND,
-    INTERNAL_ERROR,
-    INVALID_ARGUMENTS,
-    INVALID_COMMAND,
-    error_messages,
-    fatal_status,
-)
+from constants import *
 
 class Connection:
     """
-    ConexiÃ³n punto a punto entre el servidor y un cliente.
+    Conexion punto a punto entre el servidor y un cliente.
     Se encarga de satisfacer los pedidos del cliente hasta
-    que termina la conexiÃ³n.
+    que termina la conexion.
     """
 
     def __init__(self, sock: socket.socket, directory: str) -> None:
@@ -38,7 +23,7 @@ class Connection:
 
     def handle(self) -> None: 
         """
-        Atiende eventos de la conexiÃ³n hasta que termina.
+        Atiende eventos de la conexion hasta que termina.
         """
         try:
             # se leen y procesan commandos 
@@ -55,7 +40,7 @@ class Connection:
 
     def read_line(self) -> str:
         """
-        Lee una lÃ­nea completa del socket.
+        Lee una linea completa del socket.
         """
         # Mientras no encuentre un final de linea EOL sigue leyendo.
         while EOL.encode('ascii') not in self.buffer:
@@ -70,7 +55,7 @@ class Connection:
     
     def send_response(self, status: int, message: str = "") -> None:
         """
-        EnvÃ­a una lÃ­nea de respuesta.
+        Envía una linea de respuesta.
         """
         # mensaje de comando correcto
         if message:
@@ -83,7 +68,7 @@ class Connection:
     
     def send_error(self, status: int) -> None:
         """
-        EnvÃ­a un error.
+        Envia un error.
         """
         # funcion auxiliar para enfatizar que se envia un error
         self.send_response(status)
@@ -141,7 +126,7 @@ class Connection:
         
     def process_command(self, command: str) -> bool:
         """
-        Procesa un comando. Devuelve False si debe cerrarse la conexiÃ³n.
+        Procesa un comando. Devuelve False si debe cerrarse la conexion.
         """
         parts = command.split()
         
@@ -175,7 +160,7 @@ class Connection:
     
     def handle_quit(self) -> bool:
         """
-        Maneja el comando quit. Devuelve False para cerrar la conexiÃ³n.
+        Maneja el comando quit. Devuelve False para cerrar la conexion.
         """
         self.send_response(CODE_OK, "OK")
         return False
