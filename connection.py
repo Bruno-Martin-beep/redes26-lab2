@@ -79,7 +79,7 @@ class Connection:
             self.send_error(INVALID_ARGUMENTS)
             return
         
-        # validacion del 4to argumento 
+        # validar cuarto argumento para modo raw.
         is_raw = False
         if len(args) == 4:
             # se extrae el cuarto argumento en minuscula para compararlo con "raw"
@@ -133,8 +133,9 @@ class Connection:
                 # linea vacia separcadora entre cabecera y cuerpo
                 header += EOL
                 # envio de cabecera + datos o N biyes del trozo de archivo.
-                self.sock.sendall(data)  # sendall asegura que se envíe todo el bloque de datos antes de seguir')) 
-                
+                self.sock.send(header.encode('ascii'))
+                self.sock.sendall(data) 
+
             else: 
                 # -MODO BASE 64-
 
