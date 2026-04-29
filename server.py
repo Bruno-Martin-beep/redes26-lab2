@@ -28,13 +28,16 @@ class Server:
         # creamos el socket
         self.s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
+        # limpiamos el puerto si esta en uso
+        self.s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
         # conectamos el puerto
         self.s.bind((addr, port))
         self.dir = directory
 
         # empezamos a escuchar conecciones y con un maximo de 5 conexiones entrantes pendientes (que aún no han sido aceptadas por accept())
         self.s.listen(5)
-        
+
         print(f"Serving {directory} on {addr}:{port}.")
 
     def serve(self) -> None:
@@ -43,10 +46,18 @@ class Server:
         y se espera a que concluya antes de seguir.
         """
         while True:
-            c, a = self.s.accept()
-            # creamos coneccion y manejamos comandos
-            conn = connection.Connection(c, self.dir)
-            conn.handle()
+            try:
+                c, a = self.s.accept()
+                # creamos coneccion y manejamos comandos
+                conn = connection.Connection(c, self.dir)
+                conn.handle()
+            except OSError as e:
+                # Error en accept() o durante la conexión
+                sys.stderr.write(f"Error aceptando conexión: {e}\n")
+                # Continuar escuchando, no terminar el servidor
+            except Exception as e:
+                # Otros errores inesperados
+                sys.stderr.write(f"Error inesperado en servidor: {e}\n")
 
 
 def main() -> None:

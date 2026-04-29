@@ -14,6 +14,11 @@ DEFAULT_PORT = 19500
 
 EOL = '\r\n'
 
+# Límite máximo de bytes para una línea de comando (protección contra DoS)
+# Comandos típicos: "get_slice archivo.txt 0 1024 raw\r\n" ~50 bytes
+# Con nombre largo de archivo (8KB) + offset + size: 16KB es razonable
+MAX_LINE_SIZE = 16 * 1024  # 16 KB
+
 # Solo en get_slice con éxito y modo raw: cabecera Content-Length, línea vacía, N bytes de cuerpo.
 CONTENT_LENGTH_PREFIX = "Content-Length:"
 
