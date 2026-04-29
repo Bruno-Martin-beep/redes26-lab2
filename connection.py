@@ -7,7 +7,7 @@ import socket
 import os
 from base64 import b64encode
 from constants import (
-    # BAD_EOL,
+    BAD_EOL,
     BAD_OFFSET,
     BAD_REQUEST,
     CODE_OK,
@@ -43,7 +43,7 @@ class Connection:
             # se leen y procesan commandos
             while True:
                 command = self.read_line()
-                if not command:
+                if command is None:
                     break
                 if not self.process_command(command):
                     break
@@ -52,20 +52,36 @@ class Connection:
         finally:
             self.sock.close()
 
-    def read_line(self) -> str:
+    def read_line(self) -> str | None:
         """
         Lee una linea completa del socket.
+        Retorna None si se cierra la conexión (EOF).
         """
         # Mientras no encuentre un final de linea EOL sigue leyendo.
         while EOL.encode('ascii') not in self.buffer:
             data = self.sock.recv(4096)
             if not data:
-                return ""
+                return None
             self.buffer += data
         # extrae la primera linea.
         line_b, _, self.buffer = self.buffer.partition(EOL.encode('ascii'))
+
+        # Detectar BAD_EOL: si la línea contiene caracteres de control como \n o \r
+        if b'\n' in line_b or b'\r' in line_b:
+            self.send_error(BAD_EOL)
+            raise Exception("BAD_EOL detected")
+
         # lo convierte a string.
-        return line_b.decode("ascii").strip()
+        line_str = line_b.decode("ascii").strip()
+
+        # Si la línea es vacía después de strip, pero recibimos algo (CRLF),
+        # es un comando vacío que debe responderse con BAD_REQUEST
+        if not line_str and line_b == b'':
+            # Línea completamente vacía (solo espacios o vacía)
+            # Lo tratamos como comando vacío - será manejado en process_command
+            pass
+
+        return line_str
 
     def send_response(self, status: int, message: str = "") -> None:
         """
@@ -181,7 +197,7 @@ class Connection:
         args = parts[1:]
 
         if cmd == "quit":
-            return self.handle_quit()
+            return self.handle_quit(args)
         elif cmd == "help":
             self.handle_help()
             return True
@@ -199,10 +215,15 @@ class Connection:
             return True
 
 
-    def handle_quit(self) -> bool:
+    def handle_quit(self, args: list[str]) -> bool:
         """
         Maneja el comando quit. Devuelve False para cerrar la conexion.
         """
+        # Validar que quit no tenga argumentos
+        if args:
+            self.send_error(INVALID_ARGUMENTS)
+            return True
+
         self.send_response(CODE_OK, "OK")
 
         print("Closing connection...")
