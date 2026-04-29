@@ -34,7 +34,7 @@ class Server:
 
         # empezamos a escuchar conecciones y con un maximo de 5 conexiones entrantes pendientes (que aún no han sido aceptadas por accept())
         self.s.listen(5)
-        
+
         print(f"Serving {directory} on {addr}:{port}.")
 
     def serve(self) -> None:

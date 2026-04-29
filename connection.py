@@ -6,7 +6,21 @@
 import socket
 import os
 from base64 import b64encode
-from constants import *
+from constants import (
+    # BAD_EOL,
+    BAD_OFFSET,
+    BAD_REQUEST,
+    CODE_OK,
+    COMMANDS,
+    CONTENT_LENGTH_PREFIX,
+    EOL,
+    FILE_NOT_FOUND,
+    INTERNAL_ERROR,
+    INVALID_ARGUMENTS,
+    INVALID_COMMAND,
+    error_messages,
+    # fatal_status,
+)
 
 class Connection:
     """
@@ -21,19 +35,19 @@ class Connection:
         # bites que van a tener los comandos recibidos
         self.buffer = b""
 
-    def handle(self) -> None: 
+    def handle(self) -> None:
         """
         Atiende eventos de la conexion hasta que termina.
         """
         try:
-            # se leen y procesan commandos 
+            # se leen y procesan commandos
             while True:
                 command = self.read_line()
                 if not command:
                     break
                 if not self.process_command(command):
                     break
-        except Exception as e:
+        except Exception:
             self.send_error(INTERNAL_ERROR)
         finally:
             self.sock.close()
@@ -52,7 +66,7 @@ class Connection:
         line_b, _, self.buffer = self.buffer.partition(EOL.encode('ascii'))
         # lo convierte a string.
         return line_b.decode("ascii").strip()
-    
+
     def send_response(self, status: int, message: str = "") -> None:
         """
         Envía una linea de respuesta.
@@ -65,20 +79,20 @@ class Connection:
             response = f"{status} {error_messages.get(status, 'UNKNOWN')}{EOL}"
         # envio de mensaje
         self.sock.send(response.encode('ascii'))
-    
+
     def send_error(self, status: int) -> None:
         """
         Envia un error.
         """
         # funcion auxiliar para enfatizar que se envia un error
         self.send_response(status)
-        
+
     def handle_get_slice(self, args: list[str]) -> None:
         # validar que lleguen exactamente 3 o 4 argumentos
         if len(args) != 3 and len(args) != 4 :
             self.send_error(INVALID_ARGUMENTS)
             return
-        
+
         # validar cuarto argumento para modo raw.
         is_raw = False
         if len(args) == 4:
@@ -91,12 +105,12 @@ class Connection:
                 return
 
 
-        filename = args[0] 
+        filename = args[0]
         try:
             # convertir argumentos a enteros ya que del socket vienen como strings
             offset = int(args[1])
-            size = int(args[2]) 
-            if offset < 0 or size < 0: 
+            size = int(args[2])
+            if offset < 0 or size < 0:
                 raise ValueError
         except ValueError:
             self.send_error(INVALID_ARGUMENTS)
@@ -104,64 +118,64 @@ class Connection:
 
         # unir el directorio base con el nombre del archivo para tener la ruta real
         filepath = os.path.join(self.dir, filename)
-   
+
         if not os.path.isfile(filepath):
             self.send_error(FILE_NOT_FOUND)
             return
-    
-        
+
+
         file_size = os.path.getsize(filepath)
         if offset + size > file_size:
-            # error si intentan leer mas alla del final del archivo 
+            # error si intentan leer mas alla del final del archivo
             self.send_error(BAD_OFFSET)
             return
 
         try:
             # abrir archivo en modo 'rb' (read binary) para no romper datos no-ascii
-            with open(filepath, 'rb') as file:  
+            with open(filepath, 'rb') as file:
                file.seek(offset) # mover el puntero del archivo hasta la posicion inicial pedida
                data = file.read(size) # leer solo la cantidad de bytes solicitada
 
             # enviar linea de estado "0 ok" indicando exito
             self.send_response(CODE_OK)
-            
+
             if is_raw:
                 # -MODO RAW-
 
-                # cabecera content-length con el tamaño del bloque de datos + \r\n 
+                # cabecera content-length con el tamaño del bloque de datos + \r\n
                 header =f"{CONTENT_LENGTH_PREFIX} {size}{EOL}"
                 # linea vacia separcadora entre cabecera y cuerpo
                 header += EOL
                 # envio de cabecera + datos o N biyes del trozo de archivo.
                 self.sock.send(header.encode('ascii'))
-                self.sock.sendall(data) 
+                self.sock.sendall(data)
 
-            else: 
+            else:
                 # -MODO BASE 64-
 
                 # el protocolo exige codificar los bytes a base64 para enviarlos como texto
                 encoded_data = b64encode(data)
                 # convertir los bytes de base64 a string para poder sumarle el \r\n (eol)
                 # y codificar todo junto a ascii para que el socket pueda mandarlo
-                payload = encoded_data.decode('ascii') + EOL 
+                payload = encoded_data.decode('ascii') + EOL
                 # sendall (en lugar de send) asegura que si el bloque Base64 es muy grande, se envíe completo antes de seguir
-                self.sock.sendall(payload.encode('ascii'))  
+                self.sock.sendall(payload.encode('ascii'))
 
         except Exception:
             self.send_error(INTERNAL_ERROR)
             return
-        
+
     def process_command(self, command: str) -> bool:
         """
         Procesa un comando. Devuelve False si debe cerrarse la conexion.
         """
         parts = command.split()
-        
-        # comando no valido 
+
+        # comando no valido
         if not parts:
             self.send_error(BAD_REQUEST)
             return True
-        
+
         # comando y argumentos
         cmd = parts[0]
         args = parts[1:]
@@ -183,18 +197,18 @@ class Connection:
         else:
             self.send_error(INVALID_COMMAND)
             return True
-        
-    
+
+
     def handle_quit(self) -> bool:
         """
         Maneja el comando quit. Devuelve False para cerrar la conexion.
         """
         self.send_response(CODE_OK, "OK")
-        
+
         print("Closing connection...")
 
         return False
-    
+
     def handle_help(self) -> None:
         """
         Maneja el comando help.
@@ -234,7 +248,7 @@ class Connection:
         # En caso de error
         except OSError:
             self.send_error(INTERNAL_ERROR)
-        
+
 
     def handle_get_metadata(self, args: list[str]) -> None:
         """
@@ -245,7 +259,7 @@ class Connection:
         if len(args) != 1:
             self.send_error(INVALID_ARGUMENTS)
             return
-        
+
         filename = args[0]
         # unir el directorio base con el nombre del archivo para tener la ruta real
         filepath = os.path.join(self.dir, filename)
@@ -254,7 +268,7 @@ class Connection:
         if not os.path.isfile(filepath):
             self.send_error(FILE_NOT_FOUND)
             return
-        
+
         try:
             # obtenemos el tamaño
             size = os.path.getsize(filepath)
@@ -265,6 +279,6 @@ class Connection:
 
             print(f"Request: get_metadata {filename}")
 
-        # En caso de error 
+        # En caso de error
         except OSError:
             self.send_error(INTERNAL_ERROR)
