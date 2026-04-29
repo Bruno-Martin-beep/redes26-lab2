@@ -28,6 +28,9 @@ class Server:
         # creamos el socket
         self.s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
+        # limpiamos el puerto si esta en uso
+        self.s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
         # conectamos el puerto
         self.s.bind((addr, port))
         self.dir = directory
