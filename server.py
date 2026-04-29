@@ -46,10 +46,18 @@ class Server:
         y se espera a que concluya antes de seguir.
         """
         while True:
-            c, a = self.s.accept()
-            # creamos coneccion y manejamos comandos
-            conn = connection.Connection(c, self.dir)
-            conn.handle()
+            try:
+                c, a = self.s.accept()
+                # creamos coneccion y manejamos comandos
+                conn = connection.Connection(c, self.dir)
+                conn.handle()
+            except OSError as e:
+                # Error en accept() o durante la conexión
+                sys.stderr.write(f"Error aceptando conexión: {e}\n")
+                # Continuar escuchando, no terminar el servidor
+            except Exception as e:
+                # Otros errores inesperados
+                sys.stderr.write(f"Error inesperado en servidor: {e}\n")
 
 
 def main() -> None:

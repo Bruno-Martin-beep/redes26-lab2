@@ -18,6 +18,7 @@ from constants import (
     INTERNAL_ERROR,
     INVALID_ARGUMENTS,
     INVALID_COMMAND,
+    MAX_LINE_SIZE,
     error_messages,
     # fatal_status,
 )
@@ -56,9 +57,16 @@ class Connection:
         """
         Lee una linea completa del socket.
         Retorna None si se cierra la conexión (EOF).
+        Limita el tamaño máximo de una línea para evitar DoS.
         """
         # Mientras no encuentre un final de linea EOL sigue leyendo.
         while EOL.encode('ascii') not in self.buffer:
+            # Verificar que no excedamos el límite máximo de tamaño
+            if len(self.buffer) >= MAX_LINE_SIZE:
+                # Línea demasiado larga, cerrar conexión
+                self.send_error(BAD_REQUEST)
+                raise Exception("Line too long (DoS protection)")
+
             data = self.sock.recv(4096)
             if not data:
                 return None
