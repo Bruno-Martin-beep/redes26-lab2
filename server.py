@@ -7,6 +7,7 @@
 # $Id: server.py 656 2013-03-18 23:49:11Z bc $
 
 import argparse
+import threading
 import socket
 import sys
 import connection
@@ -46,18 +47,12 @@ class Server:
         y se espera a que concluya antes de seguir.
         """
         while True:
-            try:
-                c, a = self.s.accept()
-                # creamos coneccion y manejamos comandos
-                conn = connection.Connection(c, self.dir)
-                conn.handle()
-            except OSError as e:
-                # Error en accept() o durante la conexión
-                sys.stderr.write(f"Error aceptando conexión: {e}\n")
-                # Continuar escuchando, no terminar el servidor
-            except Exception as e:
-                # Otros errores inesperados
-                sys.stderr.write(f"Error inesperado en servidor: {e}\n")
+            c, a = self.s.accept()
+            # creamos coneccion y manejamos comandos
+            conn = connection.Connection(c, self.dir)
+                
+            thread = threading.Thread(target= conn.handle)
+            thread.start()
 
 
 def main() -> None:

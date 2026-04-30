@@ -36,6 +36,8 @@ class Connection:
         # bites que van a tener los comandos recibidos
         self.buffer = b""
 
+        print("New connection")
+
     def handle(self) -> None:
         """
         Atiende eventos de la conexion hasta que termina.
@@ -161,7 +163,7 @@ class Connection:
                data = file.read(size) # leer solo la cantidad de bytes solicitada
 
             # enviar linea de estado "0 ok" indicando exito
-            self.send_response(CODE_OK)
+            self.send_response(CODE_OK, "OK")
 
             if is_raw:
                 # -MODO RAW-
