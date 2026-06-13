@@ -48,9 +48,10 @@ class Server:
         """
         while True:
             c, a = self.s.accept()
-            # creamos coneccion y manejamos comandos
+            # creamos coneccion
             conn = connection.Connection(c, self.dir)
-                
+
+            # creamos un nuevo hilo y manejamos comandos
             thread = threading.Thread(target= conn.handle)
             thread.start()
 

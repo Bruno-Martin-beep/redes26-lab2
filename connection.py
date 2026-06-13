@@ -50,8 +50,14 @@ class Connection:
                     break
                 if not self.process_command(command):
                     break
+        except (BrokenPipeError, ConnectionResetError):
+            # El cliente cerró la conexión, no hay nada que enviar
+            pass
         except Exception:
-            self.send_error(INTERNAL_ERROR)
+            try:
+                self.send_error(INTERNAL_ERROR)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
         finally:
             self.sock.close()
 
@@ -104,7 +110,11 @@ class Connection:
         else:
             response = f"{status} {error_messages.get(status, 'UNKNOWN')}{EOL}"
         # envio de mensaje
-        self.sock.send(response.encode('ascii'))
+        try:
+            self.sock.send(response.encode('ascii'))
+        except (BrokenPipeError, ConnectionResetError):
+            # La conexión fue cerrada por el cliente, ignorar
+            pass
 
     def send_error(self, status: int) -> None:
         """
@@ -187,6 +197,9 @@ class Connection:
                 # sendall (en lugar de send) asegura que si el bloque Base64 es muy grande, se envíe completo antes de seguir
                 self.sock.sendall(payload.encode('ascii'))
 
+        except (BrokenPipeError, ConnectionResetError):
+            # El cliente cerró la conexión
+            pass
         except Exception:
             self.send_error(INTERNAL_ERROR)
             return
@@ -244,15 +257,18 @@ class Connection:
         """
         Maneja el comando help.
         """
-        self.send_response(CODE_OK, "OK")
+        try:
+            self.send_response(CODE_OK, "OK")
 
-        # enviamos los comandos
-        for cmd in COMMANDS:
-            self.sock.send(f"{cmd}{EOL}".encode('ascii'))
+            # enviamos los comandos
+            for cmd in COMMANDS:
+                self.sock.send(f"{cmd}{EOL}".encode('ascii'))
 
-        self.sock.send(EOL.encode('ascii'))
+            self.sock.send(EOL.encode('ascii'))
 
-        print("Request: help")
+            print("Request: help")
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def handle_get_file_listing(self) -> None:
         """
@@ -276,9 +292,12 @@ class Connection:
 
             print("Request: get_file_listing")
 
-        # En caso de error
+        # En caso de error OSError
         except OSError:
             self.send_error(INTERNAL_ERROR)
+        # El cliente cerró la conexión, ignorar
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
 
     def handle_get_metadata(self, args: list[str]) -> None:
@@ -310,6 +329,9 @@ class Connection:
 
             print(f"Request: get_metadata {filename}")
 
-        # En caso de error
+        # En caso de error OSError
         except OSError:
             self.send_error(INTERNAL_ERROR)
+        # El cliente cerró la conexión, ignorar
+        except (BrokenPipeError, ConnectionResetError):
+            pass
